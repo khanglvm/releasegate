@@ -1,0 +1,88 @@
+{
+  "releaseName": "SRCH v2.15.0 — Vector Shard Rebalance",
+  "nowIso": "2026-12-06T12:00:00.000Z",
+  "issues": [
+    {
+      "key": "SRCH-401",
+      "fields": {
+        "summary": "Rebalance HNSW vector shards across 6 read replicas",
+        "status": { "name": "Done", "statusCategory": { "key": "done" } },
+        "priority": { "name": "High" },
+        "assignee": { "displayName": "Khang Le" },
+        "updated": "2026-12-06T08:00:00.000Z",
+        "subtasks": [
+          { "key": "SRCH-405", "fields": { "summary": "Verify zero-downtime shard drain in staging", "status": { "name": "Done", "statusCategory": { "key": "done" } } } }
+        ],
+        "issuelinks": [],
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Acceptance Criteria" }] },
+            {
+              "type": "taskList",
+              "content": [
+                { "type": "taskItem", "attrs": { "state": "DONE" }, "content": [{ "type": "text", "text": "p99 query latency stays below 45 ms during shard drain under FF_VECTOR_SHARD_V3" }] },
+                { "type": "taskItem", "attrs": { "state": "DONE" }, "content": [{ "type": "text", "text": "Zero dropped search requests across 10-minute load test" }] }
+              ]
+            },
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Rollback Plan" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Disable FF_VECTOR_SHARD_V3 to route reads back to the static 4-shard pool immediately." }] },
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Test Plan & Monitoring" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Staging verified with Prometheus latency alerts active. PR: https://github.com/acme-search/engine/pull/910" }] },
+            { "type": "paragraph", "content": [{ "type": "inlineCard", "attrs": { "url": "https://acme.atlassian.net/wiki/spaces/SRCH/pages/773011" } }] }
+          ]
+        }
+      }
+    },
+    {
+      "key": "SRCH-402",
+      "fields": {
+        "summary": "Add shard skew alert to Search SLO dashboard",
+        "status": { "name": "Done", "statusCategory": { "key": "done" } },
+        "priority": { "name": "Medium" },
+        "assignee": { "displayName": "Linh Tran" },
+        "updated": "2026-12-06T09:15:00.000Z",
+        "subtasks": [],
+        "issuelinks": [],
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Acceptance Criteria" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Given shard imbalance > 15%, alert fires in Slack #search-oncall." }] },
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Test Plan" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Smoke test verified on staging alertmanager. PR: https://github.com/acme-search/engine/pull/912" }] }
+          ]
+        }
+      }
+    }
+  ],
+  "pagesByIssue": {
+    "SRCH-401": [
+      {
+        "id": "773011",
+        "title": "Runbook: Vector Shard Rebalance v2.15",
+        "version": { "number": 3, "when": "2026-12-06T07:00:00.000Z" },
+        "body": {
+          "atlas_doc_format": {
+            "value": {
+              "type": "doc",
+              "version": 1,
+              "content": [
+                { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Rollback & Feature Flag" }] },
+                { "type": "paragraph", "content": [{ "type": "text", "text": "Toggle FF_VECTOR_SHARD_V3 off to revert within 10 seconds. Monitor Prometheus p99 latency dashboard." }] },
+                {
+                  "type": "taskList",
+                  "content": [
+                    { "type": "taskItem", "attrs": { "state": "DONE" }, "content": [{ "type": "text", "text": "Staging 10-minute load test signed off by QA" }] }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

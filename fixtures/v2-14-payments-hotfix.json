@@ -1,0 +1,167 @@
+{
+  "releaseName": "PAY v2.14.0 — SEPA Instant & Checkout Hotfix",
+  "nowIso": "2026-12-06T12:00:00.000Z",
+  "issues": [
+    {
+      "key": "PAY-101",
+      "fields": {
+        "summary": "Enable SEPA Instant settlement webhook handler",
+        "status": { "name": "In Progress", "statusCategory": { "key": "indeterminate" } },
+        "priority": { "name": "Highest" },
+        "assignee": { "displayName": "Minh Nguyen" },
+        "updated": "2026-12-02T08:00:00.000Z",
+        "subtasks": [
+          { "key": "PAY-109", "fields": { "summary": "Add idempotency key index", "status": { "name": "In Progress", "statusCategory": { "key": "indeterminate" } } } }
+        ],
+        "issuelinks": [
+          {
+            "type": { "name": "Blocks", "inward": "is blocked by", "outward": "blocks" },
+            "inwardIssue": {
+              "key": "PAY-104",
+              "fields": { "summary": "Migrate ledger signing keys to KMS v2", "status": { "name": "In Progress", "statusCategory": { "key": "indeterminate" } }, "priority": { "name": "High" } }
+            }
+          },
+          {
+            "type": { "name": "Blocks", "inward": "is blocked by", "outward": "blocks" },
+            "inwardIssue": {
+              "key": "INFRA-88",
+              "fields": { "summary": "Open outbound mTLS egress for ECB SEPA gateway", "status": { "name": "To Do", "statusCategory": { "key": "new" } }, "priority": { "name": "Highest" } }
+            }
+          }
+        ],
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Scope" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Handle asynchronous settlement callbacks from the SEPA Instant gateway under FF_SEPA_WEBHOOKS." }] },
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Acceptance Criteria" }] },
+            {
+              "type": "taskList",
+              "content": [
+                { "type": "taskItem", "attrs": { "state": "DONE" }, "content": [{ "type": "text", "text": "Verify HMAC-SHA256 signature on incoming webhook payload" }] },
+                { "type": "taskItem", "attrs": { "state": "TODO" }, "content": [{ "type": "text", "text": "Replay dead-letter queue after timeout without double-credit" }] }
+              ]
+            },
+            { "type": "paragraph", "content": [{ "type": "inlineCard", "attrs": { "url": "https://acme.atlassian.net/wiki/spaces/PAY/pages/482910" } }] }
+          ]
+        }
+      }
+    },
+    {
+      "key": "PAY-104",
+      "fields": {
+        "summary": "Migrate ledger signing keys to KMS v2",
+        "status": { "name": "In Progress", "statusCategory": { "key": "indeterminate" } },
+        "priority": { "name": "High" },
+        "assignee": null,
+        "updated": "2026-12-05T14:00:00.000Z",
+        "subtasks": [],
+        "issuelinks": [
+          {
+            "type": { "name": "Blocks", "inward": "is blocked by", "outward": "blocks" },
+            "inwardIssue": {
+              "key": "PAY-101",
+              "fields": { "summary": "Enable SEPA Instant settlement webhook handler", "status": { "name": "In Progress", "statusCategory": { "key": "indeterminate" } } }
+            }
+          }
+        ],
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Rotate settlement ledger signing keys from HSM v1 to AWS KMS v2 before SEPA cutover." }] }
+          ]
+        }
+      }
+    },
+    {
+      "key": "PAY-106",
+      "fields": {
+        "summary": "Expose settlement latency metrics to Checkout dashboard",
+        "status": { "name": "Done", "statusCategory": { "key": "done" } },
+        "priority": { "name": "Medium" },
+        "assignee": { "displayName": "Linh Tran" },
+        "updated": "2026-12-05T16:30:00.000Z",
+        "subtasks": [],
+        "issuelinks": [
+          {
+            "type": { "name": "Blocks", "inward": "is blocked by", "outward": "blocks" },
+            "inwardIssue": {
+              "key": "PAY-101",
+              "fields": { "summary": "Enable SEPA Instant settlement webhook handler", "status": { "name": "In Progress", "statusCategory": { "key": "indeterminate" } } }
+            }
+          }
+        ],
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Acceptance Criteria" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Given a settled SEPA transfer, when webhook returns 200, then p95 latency appears on the Datadog dashboard." }] },
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Test Plan" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Staging verified with 500 synthetic callbacks. PR: https://github.com/acme-pay/ledger/pull/412" }] }
+          ]
+        }
+      }
+    },
+    {
+      "key": "PAY-108",
+      "fields": {
+        "summary": "Update merchant payout CSV export for SEPA instant timestamps",
+        "status": { "name": "In Review", "statusCategory": { "key": "indeterminate" } },
+        "priority": { "name": "Medium" },
+        "assignee": { "displayName": "Elena Kovacs" },
+        "updated": "2026-12-06T09:00:00.000Z",
+        "subtasks": [],
+        "issuelinks": [
+          {
+            "type": { "name": "Blocks", "inward": "is blocked by", "outward": "blocks" },
+            "inwardIssue": {
+              "key": "PAY-101",
+              "fields": { "summary": "Enable SEPA Instant settlement webhook handler", "status": { "name": "In Progress", "statusCategory": { "key": "indeterminate" } } }
+            }
+          }
+        ],
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Acceptance Criteria" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Export ISO-8601 UTC settlement timestamps in column 8." }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "PR: https://github.com/acme-pay/ledger/pull/419" }] }
+          ]
+        }
+      }
+    }
+  ],
+  "pagesByIssue": {
+    "PAY-101": [
+      {
+        "id": "482910",
+        "title": "PRD: SEPA Instant Settlement v2.14",
+        "version": { "number": 9, "when": "2026-12-05T14:00:00.000Z" },
+        "body": {
+          "atlas_doc_format": {
+            "value": {
+              "type": "doc",
+              "version": 1,
+              "content": [
+                { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Rollout Flags" }] },
+                { "type": "paragraph", "content": [{ "type": "text", "text": "Gate traffic behind FF_SEPA_WEBHOOKS and FF_SEPA_INSTANT_V2 with 5% canary." }] },
+                { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Pre-Launch Sign-off" }] },
+                {
+                  "type": "taskList",
+                  "content": [
+                    { "type": "taskItem", "attrs": { "state": "DONE" }, "content": [{ "type": "text", "text": "Confirm mTLS certificate rotation runbook" }] },
+                    { "type": "taskItem", "attrs": { "state": "TODO" }, "content": [{ "type": "text", "text": "Obtain Risk team approval for 100k EUR per-transaction cap" }] }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

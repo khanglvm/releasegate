@@ -1,0 +1,22 @@
+{
+  "name": "releasegate",
+  "version": "1.0.0",
+  "description": "Atlassian Forge + Rovo MCP & Skill release readiness, blocker graph, and Confluence spec-drift auditor for Codegeist 2026.",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "releasegate": "./bin/releasegate-mcp.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "mcp": "node bin/releasegate-mcp.mjs mcp"
+  },
+  "dependencies": {
+    "@forge/api": "^6.1.0",
+    "@forge/resolver": "^1.7.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

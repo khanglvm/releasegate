@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ReleaseGate — Jira Release Readiness, Blocker Graph &amp; Rovo MCP Studio</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #0b1017;
+      --panel: #121924;
+      --panel-2: #172130;
+      --border: #243245;
+      --text: #e6eef8;
+      --muted: #8ea1b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #fb923c;
+      --crit: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 0 20px; }
+    header { border-bottom: 1px solid var(--border); background: #0d131c; padding: 14px 0; position: sticky; top: 0; z-index: 20; }
+    .head-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 32px; height: 32px; }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand .sub { font-size: 12px; color: var(--muted); }
+    .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    select, button { font-family: inherit; font-size: 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--text); padding: 7px 12px; cursor: pointer; }
+    select:focus, button:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .btn-primary { background: #0f2c3f; border-color: #215778; color: #7dd3fc; font-weight: 600; }
+    .btn-primary:hover { background: #143a52; }
+
+    main { padding: 20px 0 40px; }
+    .hero-bar { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px 22px; margin-bottom: 18px; }
+    .hero-title { font-size: 20px; font-weight: 700; margin: 0 0 4px; }
+    .hero-meta { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .verdict-box { display: flex; align-items: center; gap: 16px; }
+    .score-num { font-family: var(--mono); font-size: 32px; font-weight: 800; line-height: 1; }
+    .score-ok { color: var(--ok); }
+    .score-warn { color: var(--warn); }
+    .score-crit { color: var(--crit); }
+    .verdict-pill { font-family: var(--mono); font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); }
+    .verdict-GO { background: rgba(34, 197, 94, 0.14); color: var(--ok); border-color: rgba(34, 197, 94, 0.4); }
+    .verdict-CONDITIONAL { background: rgba(245, 158, 11, 0.14); color: var(--warn); border-color: rgba(245, 158, 11, 0.4); }
+    .verdict-NO_GO { background: rgba(239, 68, 68, 0.14); color: var(--crit); border-color: rgba(239, 68, 68, 0.4); }
+
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 18px; overflow-x: auto; }
+    .tab-btn { background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 10px 14px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+    .tab-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+    .badge { display: inline-block; font-family: var(--mono); font-size: 11px; background: var(--panel-2); color: var(--muted); padding: 1px 6px; border-radius: 999px; margin-left: 6px; }
+
+    .pane { display: none; }
+    .pane.active { display: block; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+    @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-family: var(--mono); font-size: 24px; font-weight: 700; margin: 4px 0 2px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    .finding { background: var(--panel); border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; }
+    .sev-critical { border-left-color: var(--crit); }
+    .sev-error { border-left-color: var(--err); }
+    .sev-warning { border-left-color: var(--warn); }
+    .sev-info { border-left-color: var(--accent); }
+    .f-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; font-size: 14px; }
+    .tag { font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; text-transform: uppercase; }
+    .tag-critical { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .tag-error { background: rgba(251, 146, 60, 0.18); color: #fdba74; }
+    .tag-warning { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .tag-info { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+    .tag-src { background: var(--panel-2); color: var(--muted); }
+    .f-detail { font-size: 13px; color: #c2d1e3; margin-top: 6px; }
+    .f-fix { font-size: 12px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+
+    .split { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; }
+    @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-family: var(--mono); }
+    td { font-family: var(--mono); font-size: 12px; }
+
+    .svg-box { background: #090d13; border: 1px solid var(--border); border-radius: 10px; padding: 12px; overflow-x: auto; }
+    pre.out { background: #090d13; border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-family: var(--mono); font-size: 12px; color: #cfe2f7; overflow: auto; max-height: 460px; margin: 0; white-space: pre-wrap; }
+    .tool-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .dropzone { border: 1px dashed var(--border); border-radius: 10px; padding: 14px; text-align: center; font-size: 13px; color: var(--muted); margin-top: 16px; background: #0d131c; }
+    .dropzone.drag { border-color: var(--accent); color: var(--text); }
+    footer { border-top: 1px solid var(--border); padding: 16px 0 28px; color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap head-row">
+      <div class="brand">
+        <img src="./icon.svg" alt="ReleaseGate icon" />
+        <div>
+          <h1>ReleaseGate</h1>
+          <div class="sub">Atlassian Forge · Rovo MCP · Rovo Skill · Jira &amp; Confluence Readiness Radar</div>
+        </div>
+      </div>
+      <div class="controls">
+        <select id="fixture-select" aria-label="Release scenario">
+          <option value="v2-14-payments-hotfix">PAY v2.14.0 — SEPA Hotfix (NO_GO)</option>
+          <option value="v3-1-mobile-auth">AUTH v3.1.0 — Passkey Refresh (CONDITIONAL)</option>
+          <option value="v2-15-search-index">SRCH v2.15.0 — Vector Shards (GO)</option>
+        </select>
+        <button id="copy-brief-btn" class="btn-primary" type="button">Copy QA Handoff Brief</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero-bar">
+      <div>
+        <h2 id="rel-title" class="hero-title">Loading release bundle...</h2>
+        <div id="rel-meta" class="hero-meta">Deterministic 14-rule Forge &amp; Rovo MCP evaluation engine</div>
+      </div>
+      <div class="verdict-box">
+        <div id="score-num" class="score-num">--</div>
+        <div id="verdict-pill" class="verdict-pill">--</div>
+      </div>
+    </section>
+
+    <nav class="tabs" aria-label="Audit views">
+      <button class="tab-btn active" data-tab="overview">Gate Overview <span id="cnt-findings" class="badge">0</span></button>
+      <button class="tab-btn" data-tab="blockers">Blocker Graph <span id="cnt-blockers" class="badge">0</span></button>
+      <button class="tab-btn" data-tab="drift">Confluence Spec Drift <span id="cnt-drift" class="badge">0</span></button>
+      <button class="tab-btn" data-tab="mcp">Rovo MCP &amp; Skill Playground</button>
+    </nav>
+
+    <section id="pane-overview" class="pane active">
+      <div id="kpi-grid" class="kpi-grid"></div>
+      <div id="findings-list"></div>
+    </section>
+
+    <section id="pane-blockers" class="pane">
+      <div id="cycle-banner" style="margin-bottom:12px;"></div>
+      <div class="split">
+        <div class="card">
+          <div class="kpi-label" style="margin-bottom:10px;">Transitive Dependency Graph</div>
+          <div id="graph-svg" class="svg-box"></div>
+        </div>
+        <div class="card">
+          <div class="kpi-label" style="margin-bottom:10px;">Root Unblockers (Highest Downstream Leverage)</div>
+          <table id="unblockers-table"></table>
+        </div>
+      </div>
+    </section>
+
+    <section id="pane-drift" class="pane">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="kpi-label" style="margin-bottom:10px;">Jira Issue ADF Signals &amp; Linked Confluence Specs</div>
+        <table id="drift-table"></table>
+      </div>
+      <div id="drift-cards"></div>
+    </section>
+
+    <section id="pane-mcp" class="pane">
+      <div class="split">
+        <div class="card">
+          <div class="kpi-label" style="margin-bottom:10px;">Invoke rovo:mcp Tool (Live Local Core)</div>
+          <div class="tool-row">
+            <button type="button" class="btn-primary mcp-call" data-tool="evaluate-release-readiness">evaluate-release-readiness</button>
+            <button type="button" class="mcp-call" data-tool="find-blocker-chains">find-blocker-chains</button>
+            <button type="button" class="mcp-call" data-tool="audit-issue-spec-drift">audit-issue-spec-drift</button>
+            <button type="button" class="mcp-call" data-tool="generate-handoff-checklist">generate-handoff-checklist</button>
+          </div>
+          <pre id="mcp-out" class="out">Click any rovo:mcp tool above to inspect its exact deterministic JSON or Markdown output.</pre>
+        </div>
+        <div class="card">
+          <div class="kpi-label" style="margin-bottom:10px;">Bundled rovo:skill (skills/release-gate-auditor/SKILL.md)</div>
+          <pre id="skill-preview" class="out">Loading SKILL.md...</pre>
+        </div>
+      </div>
+      <div id="dropzone" class="dropzone">
+        Drop any Jira + Confluence release JSON bundle here (or <label style="color:var(--accent);cursor:pointer;text-decoration:underline;"><input id="file-picker" type="file" accept=".json" style="display:none;" />choose a file</label>) to audit locally in-browser.
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div>ReleaseGate · Built for Codegeist 2026 (Atlassian Forge + Rovo MCP + Rovo Skill)</div>
+    <div>Runs the exact same zero-dependency ES module core as the Forge backend and stdio MCP server.</div>
+  </footer>
+
+  <script type="module">
+    import {
+      evaluateReleaseReadiness,
+      auditSpecDrift,
+      buildBlockerGraph,
+      generateHandoffChecklist,
+    } from '../src/core/index.mjs';
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    const state = {
+      fixture: 'v2-14-payments-hotfix',
+      bundle: null,
+      report: null,
+    };
+
+    async function loadFixture(id) {
+      state.fixture = id;
+      $('rel-title').textContent = `Loading ${id}...`;
+      const res = await fetch(`../fixtures/${id}.json`);
+      state.bundle = await res.json();
+      recompute();
+    }
+
+    function recompute() {
+      state.report = evaluateReleaseReadiness(state.bundle);
+      renderAll();
+    }
+
+    function renderAll() {
+      const r = state.report;
+      const s = r.summary;
+      $('rel-title').textContent = r.releaseName;
+      $('rel-meta').textContent = `${s.doneIssues}/${s.totalIssues} issues done (${s.completionPct}%) · ${s.blockerCycles} circular deadlock(s) · ${s.driftedIssues} drifted spec(s) · Evaluated ${r.evaluatedAt.slice(0, 16)}Z`;
+
+      const scoreEl = $('score-num');
+      scoreEl.textContent = `${r.score}/100`;
+      scoreEl.className = 'score-num ' + (r.verdict === 'GO' ? 'score-ok' : r.verdict === 'CONDITIONAL' ? 'score-warn' : 'score-crit');
+
+      const pill = $('verdict-pill');
+      pill.textContent = r.verdict.replace('_', '-');
+      pill.className = `verdict-pill verdict-${r.verdict}`;
+
+      $('cnt-findings').textContent = r.findings.length;
+      $('cnt-blockers').textContent = r.graph.openBlockers.length;
+      $('cnt-drift').textContent = s.driftedIssues;
+
+      renderOverview(r);
+      renderBlockers(r);
+      renderDrift(r);
+      runMcpTool('evaluate-release-readiness');
+    }
+
+    function renderOverview(r) {
+      const s = r.summary;
+      $('kpi-grid').innerHTML = `
+        <div class="card"><div class="kpi-label">Scope Completion</div><div class="kpi-val">${s.completionPct}%</div><div class="kpi-sub">${s.doneIssues} of ${s.totalIssues} Jira issues done</div></div>
+        <div class="card"><div class="kpi-label">Critical / Error Gates</div><div class="kpi-val" style="color:${s.criticalFindings ? 'var(--crit)' : s.errorFindings ? 'var(--err)' : 'var(--ok)'}">${s.criticalFindings} / ${s.errorFindings}</div><div class="kpi-sub">${s.warningFindings} warning(s)</div></div>
+        <div class="card"><div class="kpi-label">Blocker Deadlocks</div><div class="kpi-val" style="color:${s.blockerCycles ? 'var(--crit)' : s.openBlockers ? 'var(--warn)' : 'var(--ok)'}">${s.blockerCycles} / ${s.openBlockers}</div><div class="kpi-sub">Cycles / active open blockers</div></div>
+        <div class="card"><div class="kpi-label">Confluence Spec Drift</div><div class="kpi-val" style="color:${s.driftedIssues ? 'var(--warn)' : 'var(--ok)'}">${s.driftedIssues}</div><div class="kpi-sub">Tickets behind linked PRD/runbook</div></div>
+      `;
+
+      const list = $('findings-list');
+      if (!r.findings.length) {
+        list.innerHTML = '<div class="finding sev-info"><div class="f-head"><span class="tag tag-info">GO</span> All 14 deterministic release gate rules passed with zero findings.</div></div>';
+        return;
+      }
+
+      list.innerHTML = r.findings.map((f) => `
+        <div class="finding sev-${esc(f.severity)}">
+          <div class="f-head">
+            <span class="tag tag-${esc(f.severity)}">${esc(f.severity)}</span>
+            <span class="tag tag-src">${esc(f.rule)}</span>
+            <span class="tag tag-src">${esc(f.issueKey)}</span>
+            <span>${esc(f.title)}</span>
+          </div>
+          <div class="f-detail">${esc(f.detail)}</div>
+          <div class="f-fix">Fix: ${esc(f.fix)}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderBlockers(r) {
+      const g = r.graph;
+      $('cycle-banner').innerHTML = g.cycles.length
+        ? g.cycles.map((c) => `<div class="finding sev-critical"><div class="f-head"><span class="tag tag-critical">RG-001 DEADLOCK CYCLE</span> ${esc(c.join(' -> '))}</div></div>`).join('')
+        : '<div class="finding sev-info"><div class="f-head"><span class="tag tag-info">ACYCLIC</span> Zero circular blocker deadlocks detected.</div></div>';
+
+      // Build simple deterministic SVG dependency graph
+      const nodes = [...new Set([...r.issues.map((i) => i.key), ...g.edges.flatMap((e) => [e.from, e.to])])];
+      const cycleSet = new Set(g.cycles.flat());
+      const scopeSet = new Set(r.issues.map((i) => i.key));
+      const cols = Math.min(4, Math.max(1, nodes.length));
+      const w = 620;
+      const rows = Math.ceil(nodes.length / cols);
+      const h = Math.max(160, rows * 95 + 40);
+      const pos = new Map();
+      nodes.forEach((k, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        pos.set(k, { x: 85 + col * 150, y: 55 + row * 95 });
+      });
+
+      const edgeSvg = g.edges.map((e) => {
+        const a = pos.get(e.from);
+        const b = pos.get(e.to);
+        if (!a || !b) return '';
+        const isCyc = cycleSet.has(e.from) && cycleSet.has(e.to);
+        const color = isCyc ? '#ef4444' : '#38bdf8';
+        return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${color}" stroke-width="${isCyc ? 2.5 : 1.5}" stroke-dasharray="${isCyc ? '5 3' : ''}" marker-end="url(#arr)" />`;
+      }).join('');
+
+      const nodeSvg = nodes.map((k) => {
+        const p = pos.get(k);
+        const isCyc = cycleSet.has(k);
+        const isExt = !scopeSet.has(k);
+        const stroke = isCyc ? '#ef4444' : isExt ? '#f59e0b' : '#38bdf8';
+        const fill = isCyc ? '#2a1218' : isExt ? '#2a2010' : '#132234';
+        return `
+          <g transform="translate(${p.x - 52}, ${p.y - 20})">
+            <rect width="104" height="40" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="1.5" />
+            <text x="52" y="24" text-anchor="middle" fill="#e6eef8" font-family="ui-monospace, monospace" font-size="12" font-weight="700">${esc(k)}</text>
+          </g>`;
+      }).join('');
+
+      $('graph-svg').innerHTML = g.edges.length
+        ? `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}"><defs><marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7dd3fc"/></marker></defs>${edgeSvg}${nodeSvg}</svg>`
+        : '<div style="font-family:var(--mono);font-size:12px;color:var(--ok);padding:16px;">Zero open blocking edges in this release scope.</div>';
+
+      $('unblockers-table').innerHTML = `
+        <thead><tr><th>Blocker</th><th>Scope</th><th>Status</th><th>Impacts</th><th>Unblocks</th></tr></thead>
+        <tbody>${g.openBlockers.length ? g.openBlockers.map((b) => `
+          <tr>
+            <td>${esc(b.key)}</td>
+            <td style="color:${b.inReleaseScope ? 'var(--muted)' : 'var(--crit)'}">${b.inReleaseScope ? 'in-scope' : 'EXTERNAL'}</td>
+            <td>${esc(b.status)}</td>
+            <td>${b.impactCount}</td>
+            <td>${esc(b.transitivelyBlocks.join(', '))}</td>
+          </tr>`).join('') : '<tr><td colspan="5" style="color:var(--ok);">No active blockers.</td></tr>'}
+        </tbody>
+      `;
+    }
+
+    function renderDrift(r) {
+      $('drift-table').innerHTML = `
+        <thead><tr><th>Issue</th><th>Status</th><th>AC</th><th>Rollback</th><th>Tasks</th><th>PRs</th><th>Linked Specs</th></tr></thead>
+        <tbody>${r.issues.map((i) => `
+          <tr>
+            <td>${esc(i.key)}</td>
+            <td>${esc(i.status)}</td>
+            <td style="color:${i.signals.hasAcceptanceCriteria ? 'var(--ok)' : 'var(--warn)'}">${i.signals.hasAcceptanceCriteria ? 'YES' : 'NO'}</td>
+            <td style="color:${i.signals.hasRollbackPlan ? 'var(--ok)' : 'var(--err)'}">${i.signals.hasRollbackPlan ? 'YES' : 'NO'}</td>
+            <td>${i.signals.tasksDone}/${i.signals.tasksTotal}</td>
+            <td>${i.signals.prCount}</td>
+            <td>${i.comparedPages.length ? i.comparedPages.map((p) => esc(p.title)).join(', ') : '-'}</td>
+          </tr>`).join('')}
+        </tbody>
+      `;
+
+      const cards = [];
+      for (const i of r.issues) {
+        for (const p of i.comparedPages) {
+          cards.push(`
+            <div class="finding ${p.driftDetected ? 'sev-warning' : 'sev-info'}">
+              <div class="f-head">
+                <span class="tag ${p.driftDetected ? 'tag-warning' : 'tag-info'}">${p.driftDetected ? 'DRIFT DETECTED' : 'IN SYNC'}</span>
+                <span class="tag tag-src">${esc(i.key)} <-> Confluence #${esc(p.id)} (v${esc(p.version)})</span>
+                <span>${esc(p.title)}</span>
+              </div>
+              <div class="f-detail">
+                Spec lag vs Jira: <strong>${p.lagHours != null ? p.lagHours + 'h' : 'n/a'}</strong> ·
+                Spec tasks: <strong>${p.specTasksDone}/${p.specTasksTotal}</strong> ·
+                Flags: <strong>${esc(p.specFlags.join(', ') || 'none')}</strong>
+                ${p.missingFlags.length ? ` · <span style="color:var(--warn);">Missing in Jira: ${esc(p.missingFlags.join(', '))}</span>` : ''}
+              </div>
+            </div>
+          `);
+        }
+      }
+      $('drift-cards').innerHTML = cards.length ? cards.join('') : '<div class="finding sev-info"><div class="f-head"><span class="tag tag-info">INFO</span> No linked Confluence pages in this release bundle.</div></div>';
+    }
+
+    function runMcpTool(tool) {
+      if (!state.bundle) return;
+      let out;
+      if (tool === 'evaluate-release-readiness') {
+        const r = state.report;
+        out = JSON.stringify({ releaseName: r.releaseName, score: r.score, verdict: r.verdict, summary: r.summary, topFindings: r.findings.slice(0, 6) }, null, 2);
+      } else if (tool === 'find-blocker-chains') {
+        out = JSON.stringify(buildBlockerGraph(state.bundle.issues), null, 2);
+      } else if (tool === 'audit-issue-spec-drift') {
+        const iss = state.bundle.issues[0];
+        out = JSON.stringify(auditSpecDrift(iss, (state.bundle.pagesByIssue || {})[iss.key] || []), null, 2);
+      } else if (tool === 'generate-handoff-checklist') {
+        out = generateHandoffChecklist(state.report);
+      }
+      $('mcp-out').textContent = out;
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.pane').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        $(`pane-${btn.dataset.tab}`).classList.add('active');
+      };
+    });
+
+    document.querySelectorAll('.mcp-call').forEach((btn) => {
+      btn.onclick = () => runMcpTool(btn.dataset.tool);
+    });
+
+    $('fixture-select').onchange = (e) => loadFixture(e.target.value);
+    $('copy-brief-btn').onclick = async () => {
+      if (!state.report) return;
+      const md = generateHandoffChecklist(state.report);
+      try { await navigator.clipboard.writeText(md); $('copy-brief-btn').textContent = 'Copied Brief'; } catch { $('copy-brief-btn').textContent = 'Ready in MCP Tab'; }
+      setTimeout(() => { $('copy-brief-btn').textContent = 'Copy QA Handoff Brief'; }, 1800);
+    };
+
+    async function loadFile(f) {
+      if (!f) return;
+      state.bundle = JSON.parse(await f.text());
+      recompute();
+    }
+    $('file-picker').onchange = (e) => loadFile(e.target.files[0]);
+    const dz = $('dropzone');
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('drag'); };
+    dz.ondragleave = () => dz.classList.remove('drag');
+    dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove('drag'); loadFile(e.dataTransfer.files[0]); };
+
+    fetch('../skills/release-gate-auditor/SKILL.md').then((r) => r.ok ? r.text() : 'SKILL.md unavailable').then((txt) => { $('skill-preview').textContent = txt; });
+    loadFixture(state.fixture);
+  </script>
+</body>
+</html>

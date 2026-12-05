@@ -1,0 +1,94 @@
+{
+  "releaseName": "AUTH v3.1.0 — Passkey Enrollment Refresh",
+  "nowIso": "2026-12-06T12:00:00.000Z",
+  "issues": [
+    {
+      "key": "AUTH-210",
+      "fields": {
+        "summary": "Add WebAuthn passkey attestation check on iOS 19",
+        "status": { "name": "QA Passed", "statusCategory": { "key": "indeterminate" } },
+        "priority": { "name": "High" },
+        "assignee": { "displayName": "Huy Le" },
+        "updated": "2026-12-05T10:00:00.000Z",
+        "subtasks": [],
+        "issuelinks": [],
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Acceptance Criteria" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Given a valid WebAuthn assertion under FF_PASSKEY_ATTEST_V2, login succeeds in under 180 ms." }] },
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Rollback" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Toggle FF_PASSKEY_ATTEST_V2 off to fall back to existing FIDO2 verification." }] },
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Test Plan" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Staging verified on iOS 19 simulator and Android Pixel 9. PR: https://github.com/acme-auth/core/pull/884" }] },
+            { "type": "paragraph", "content": [{ "type": "inlineCard", "attrs": { "url": "https://acme.atlassian.net/wiki/spaces/AUTH/pages/991021" } }] }
+          ]
+        }
+      }
+    },
+    {
+      "key": "AUTH-214",
+      "fields": {
+        "summary": "Show recovery code export prompt after first passkey enrollment",
+        "status": { "name": "In Review", "statusCategory": { "key": "indeterminate" } },
+        "priority": { "name": "Medium" },
+        "assignee": { "displayName": "Maya Patel" },
+        "updated": "2026-12-02T09:00:00.000Z",
+        "subtasks": [
+          { "key": "AUTH-219", "fields": { "summary": "Verify Android passkey backup code copy flow", "status": { "name": "In Progress", "statusCategory": { "key": "indeterminate" } } } }
+        ],
+        "issuelinks": [],
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Acceptance Criteria" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Prompt displays 8 single-use backup codes with copy button. PR: https://github.com/acme-auth/web/pull/302" }] }
+          ]
+        }
+      }
+    },
+    {
+      "key": "AUTH-215",
+      "fields": {
+        "summary": "Emit Prometheus counter for passkey enrollment errors",
+        "status": { "name": "Done", "statusCategory": { "key": "done" } },
+        "priority": { "name": "Low" },
+        "assignee": { "displayName": "Huy Le" },
+        "updated": "2026-12-05T18:00:00.000Z",
+        "subtasks": [],
+        "issuelinks": [],
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Acceptance Criteria" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Increment auth_passkey_error_total by platform and reason. PR: https://github.com/acme-auth/core/pull/887" }] }
+          ]
+        }
+      }
+    }
+  ],
+  "pagesByIssue": {
+    "AUTH-210": [
+      {
+        "id": "991021",
+        "title": "Passkey Attestation v3.1 Spec",
+        "version": { "number": 4, "when": "2026-12-06T00:00:00.000Z" },
+        "body": {
+          "atlas_doc_format": {
+            "value": {
+              "type": "doc",
+              "version": 1,
+              "content": [
+                { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Rollout" }] },
+                { "type": "paragraph", "content": [{ "type": "text", "text": "Uses FF_PASSKEY_ATTEST_V2 with immediate kill-switch rollback and Datadog error rate alerts." }] }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

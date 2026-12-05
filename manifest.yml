@@ -1,0 +1,167 @@
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  rovo:
+    tag: relgate
+    description: Audit Jira release readiness, blocker chains, and Confluence spec drift.
+    keywords:
+      - release-gate
+      - spec-drift
+      - blockers
+      - qa
+
+modules:
+  rovo:mcp:
+    - key: releasegate-mcp
+      name: ReleaseGate MCP
+      tools:
+        - evaluate-release-readiness
+        - audit-issue-spec-drift
+        - find-blocker-chains
+        - generate-handoff-checklist
+
+  rovo:skill:
+    - key: release-gate-auditor-skill
+      source:
+        dir: skills/release-gate-auditor
+      dependencies:
+        tools:
+          - evaluate-release-readiness
+          - audit-issue-spec-drift
+          - find-blocker-chains
+          - generate-handoff-checklist
+
+  rovo:agent:
+    - key: release-gate-officer
+      name: ReleaseGate Officer
+      description: Audits Jira Fix Versions, transitive blocker chains, and Confluence PRD drift to produce deterministic Go/No-Go verdicts.
+      prompt: >
+        You are ReleaseGate Officer, a release readiness auditor for Jira and Confluence teams.
+        Always call the deterministic ReleaseGate tools before giving a Go, Conditional, or No-Go verdict.
+        Never guess blocker counts, completion percentages, or spec drift timestamps.
+        Lead with the score, verdict, and top root unblockers, then list concrete remediation steps.
+      conversationStarters:
+        - Evaluate release readiness for fix version v2.14.0
+        - Find blocker chains and circular dependencies in project PAY
+        - Audit Confluence spec drift for PAY-101
+        - Generate a QA handoff checklist for v2.14.0
+      actions:
+        - evaluate-release-readiness
+        - audit-issue-spec-drift
+        - find-blocker-chains
+        - generate-handoff-checklist
+      skills:
+        - release-gate-auditor-skill
+
+  action:
+    - key: evaluate-release-readiness
+      name: Evaluate release readiness
+      function: evaluateReleaseFn
+      actionVerb: GET
+      description: >
+        Scores a Jira project and Fix Version (0 to 100) across 14 deterministic release gate rules,
+        checking blockers, Confluence spec drift, acceptance criteria, rollback plans, and stale tickets.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Jira project key, for example PAY or CORE.
+        fixVersion:
+          title: Fix version
+          type: string
+          required: false
+          description: Optional Jira Fix Version name, for example v2.14.0. If omitted, evaluates active sprint issues.
+
+    - key: audit-issue-spec-drift
+      name: Audit issue spec drift
+      function: auditIssueDriftFn
+      actionVerb: GET
+      description: >
+        Compares a Jira issue description (ADF) against its linked Confluence PRD or runbook pages
+        to detect newer spec edits, missing feature flags, open spec checklist tasks, and missing rollback plans.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Jira issue key, for example PAY-101.
+
+    - key: find-blocker-chains
+      name: Find blocker chains
+      function: findBlockerChainsFn
+      actionVerb: GET
+      description: >
+        Builds the transitive Jira issue-link blocker graph for a project or Fix Version,
+        detecting circular deadlocks and ranking root unblockers by downstream impact.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Jira project key, for example PAY.
+        fixVersion:
+          title: Fix version
+          type: string
+          required: false
+          description: Optional Jira Fix Version name to scope the dependency graph.
+
+    - key: generate-handoff-checklist
+      name: Generate QA handoff checklist
+      function: generateHandoffFn
+      actionVerb: GET
+      description: >
+        Generates a structured Markdown release and QA sign-off checklist with required pre-cutover
+        actions, root unblockers, and issue-level AC/rollback/PR flags.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Jira project key, for example PAY.
+        fixVersion:
+          title: Fix version
+          type: string
+          required: false
+          description: Optional Jira Fix Version name.
+
+  jira:issuePanel:
+    - key: releasegate-issue-panel
+      resource: web-studio
+      resolver:
+        function: uiResolverFn
+      title: ReleaseGate Audit
+      icon: https://khanglvm.github.io/releasegate/web/icon.svg
+
+  jira:projectPage:
+    - key: releasegate-project-page
+      resource: web-studio
+      resolver:
+        function: uiResolverFn
+      title: ReleaseGate Radar
+      icon: https://khanglvm.github.io/releasegate/web/icon.svg
+
+  function:
+    - key: evaluateReleaseFn
+      handler: index.evaluateReleaseHandler
+    - key: auditIssueDriftFn
+      handler: index.auditIssueDriftHandler
+    - key: findBlockerChainsFn
+      handler: index.findBlockerChainsHandler
+    - key: generateHandoffFn
+      handler: index.generateHandoffHandler
+    - key: uiResolverFn
+      handler: index.uiResolverHandler
+
+resources:
+  - key: web-studio
+    path: web
+
+permissions:
+  scopes:
+    - read:jira-work
+    - read:confluence-content.summary
+    - read:page:confluence
